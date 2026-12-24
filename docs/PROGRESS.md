@@ -1,0 +1,47 @@
+# APEX Integration — PROGRESS (orchestrator-owned)
+
+Last sync with git: 2026-12-25 (outer `develop@f57cc66`, APP `develop@c6adb4e`).
+Rule: this file is written only by the orchestrator. Git wins on conflict.
+
+## Repos / branches
+
+| Repo | Path | main | develop | Notes |
+|---|---|---|---|---|
+| Outer (backend_pfe + frontend_pfe + docs) | `/home/ays/Apps/APEX/APEX` | `f57cc66` untouched | created from main, worktree `/tmp/opencode/apex-outer-develop` | outer main worktree has untracked `APP/` only |
+| Mobile APP (own repo) | `/home/ays/Apps/APEX/APEX/APP` | `c6adb4e` untouched | created from main, worktree `/tmp/opencode/apex-app-develop` | pre-existing unstaged `D api-contract.html` on APP main — never staged/committed by us |
+
+## Tasks
+
+| ID | Task | Owner | Repo/Branch | Status | Last commit | Next step |
+|---|---|---|---|---|---|---|
+| W0-BE | Backend route/security audit | subagent (free model) | outer `audit/backend-contract` | DOING | — | merge `docs/backend-audit.md` |
+| W0-FE | Web reference audit | subagent (free model) | outer `audit/frontend-contract` | DOING | — | merge `docs/frontend-audit.md` |
+| W0-MOB | Mobile call-map audit | subagent (free model) | APP `audit/mobile-calls` | DOING | — | merge `docs/integration/mobile-audit.md` |
+| W0-PLAN | `docs/plan.md` + this file | orchestrator | outer `develop` | DOING | (this commit) | fold audit findings in |
+| W0-DB | Local test DB (initdb `/tmp/opencode/apex-pgtest-data` @55432, db `apex_test`) | orchestrator | local only | MERGED (env, not a repo) | — | seed fixtures per test task |
+| W1-T1 | Test setup mobile (jest/expo minimal) + typecheck/lint scripts | TBD worker | APP `feature/test-setup` | TODO | — | after W0 audits |
+| W1-T2 | Base URL single source `EXPO_PUBLIC_API_URL` + upgrade cache invalidation | TBD worker | APP `feature/base-url` | TODO | — | after W1-T1 (shares package.json) |
+| W1-T3 | HTTP client + auth/refresh alignment (`x-lang`, envelope `{success,data}`, no mock fallback, no `any`) | TBD worker | APP `feature/auth-http` | TODO | — | after W1-T2 |
+| W1-T4 | Shared types/mappers vs real PFE shapes (incl. budget_type on calculate, service lines typed, skipped arrays surfaced) | TBD worker | APP `feature/api-types` | TODO | — | after W1-T3 |
+| W2-P1 | Projects + categories screens vs PFE | TBD worker | APP `feature/projects-categories` | TODO | — | Wave 2 parallel |
+| W2-P2 | Estimation flow (calculate/save/delete, budget UI, skipped warning) | TBD worker | APP `feature/estimation` | TODO | — | Wave 2 parallel |
+| W2-P3 | Files/export (server PDF download → device file/share) | TBD worker | APP `feature/export-files` | TODO | — | Wave 2 parallel |
+| W2-P4 | Profile + subscription/plans vs PFE | TBD worker | APP `feature/profile-subscription` | TODO | — | Wave 2 parallel |
+| W2-B1 | Backend fix: ownership on estimation read / save-leaf / remove-leaf / export | TBD worker | outer `fix/ownership-estimation` | TODO | — | failing test first (local DB) |
+| W2-B2 | Backend fix: recalc must always replace service lines | TBD worker | outer `fix/recalc-service-lines` | TODO | — | failing test first |
+| W2-B3 | Backend fix: remove token/PII logging (`console.log(req)`, refresh body, export email/data dumps), 500 `stack` leak | TBD worker | outer `fix/log-safety` | TODO | — | Wave 2 (disjoint files from B1/B2 where possible) |
+| W2-B4 | Backend fix: exchange-rate silent defaults + per-calculate external call/write; engine unknown-var injection; select `""→0` | TBD worker | outer `fix/engine-input-safety` | TODO | — | business-rule-safe changes only |
+| W3-C1 | Integration + upgrade path (old cached URL/session) | orchestrator | APP `develop` | TODO | — | after Waves 1–2 |
+| W3-C2 | Cleanup: remove `APP/server/`, dead scripts/deps, debug logs (own commits) | TBD worker | APP `feature/remove-old-server` | TODO | — | tag `before-server-removal` first |
+| W4-QA | Full QA: unit (engine hand-calc), API local-DB, contract, expo-doctor, expo export, E2E scenarios | orchestrator + workers | both `develop` | TODO | — | `docs/qa-report.md` |
+| W4-REL | `release/integration` in both repos, remove worktrees, `docs/final-report.md` (Arabic) | orchestrator | outer `release/integration`, APP `release/integration` | TODO | — | user merges to main |
+
+## Blocked
+
+- PFE production URL for `eas.json` production profile: UNKNOWN (frontend `.env` has only `VITE_API_URL` name; value not read). Dev/test use local/LAN URL. Release build needs user-supplied value — does not block local QA.
+- System PostgreSQL: no usable role (`ays` absent, sudo interactive). Workaround in use: self-contained initdb cluster in `/tmp/opencode` on port 55432 — local, throwaway.
+- Email/SMTP, Cloudinary, Groq: names known, no values; those paths are NOT RUN locally (mocked at transport in tests or marked NOT RUN).
+
+## Model constraint (user, 2026-12-25)
+
+Only free models: OpenCode free (`opencode/*-free`, `$0` verified via model list) or OpenRouter free (`openrouter/*:free`). Current session + running audits: `opencode/muse-ember-1.1-free`. Future workers/reviewers pinned to a $0 model; reviewer ≠ author model where possible.
