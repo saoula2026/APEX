@@ -170,7 +170,7 @@ export async function createProject(req, res) {
 export async function getEstimation(req, res) {
   try {
     const { id } = UUIDParamSchema.parse(req.params);
-    const data = await service.getEstimationByProject(id);
+    const data = await service.getEstimationByProject(id, req.user.userId);
     if (!data) return notFound(res, 'Estimation not found');
     ok(res, data);
   } catch (err) { handleError(res, err); }
@@ -183,7 +183,7 @@ export async function getEstimation(req, res) {
 export async function saveLeafResult(req, res) {
   try {
     const dto = SaveLeafResultSchema.parse(req.body);
-    ok(res, await service.saveLeafResult(dto), 201);
+    ok(res, await service.saveLeafResult(dto, req.user.userId), 201);
   } catch (err) { handleError(res, err); }
 }
 
@@ -194,7 +194,7 @@ export async function saveLeafResult(req, res) {
 export async function removeLeaf(req, res) {
   try {
     const { project_details_id } = RemoveLeafSchema.parse(req.body);
-    ok(res, await service.removeLeaf(project_details_id));
+    ok(res, await service.removeLeaf(project_details_id, req.user.userId));
   } catch (err) { handleError(res, err); }
 }
 
@@ -207,19 +207,16 @@ export async function removeLeaf(req, res) {
 export async function exportProjectReport(req, res) {
   try {
     const { id } = req.params;
-    const user_id = req.user?.userId || req.headers['x-user-id']; // Optional user check
+    const user_id = req.user.userId;
 
     // 1. Liaison des données via le Service
     const project = await service.getProjectById(id, user_id);
+    if (!project) return notFound(res, 'Project not found');
     // On restaure getEstimationByProject car lui seul fait le JOIN sur 'estimation_detail_material' pour remonter les material_lines proprement
-    const estimation = await service.getEstimationByProject(id);
+    const estimation = await service.getEstimationByProject(id, user_id);
     const details = estimation?.leaf_calculations || [];
 
-    // 2. Log de Débogage
-    console.log("=== EXPORT DEBUG ===");
-    console.log({ project, estimation, details });
-
-    // 3. Vérification si null
+    // 2. Vérification si null
     if (!estimation || details.length === 0) {
       let missing = [];
       if (!estimation) missing.push("Estimation");
@@ -229,7 +226,7 @@ export async function exportProjectReport(req, res) {
 
     const resolvedProjectName = project?.name || 'Projet sans nom';
 
-        // 4. Build full export payload from saved project details
+        // 3. Build full export payload from saved project details
     const parseJsonSafely = (value) => {
       if (value == null) return {};
       if (typeof value === 'string') {
@@ -334,18 +331,12 @@ export async function exportProjectReport(req, res) {
       service_lines: normalizedWithDisplay.flatMap((leaf) => leaf.service_lines || []),
     };
 
-    console.log("Données envoyées au PDF:", JSON.stringify(pdfData, null, 2));
-
     const pdfBuffer = await generatePDF(pdfData);
 
-    // Optional email sending: only when explicitly requested by client.
-    // Default export behavior is direct PDF download.
-    let destinationEmail =
-      (typeof req.query?.email === 'string' && req.query.email.trim()) ||
-      (typeof req.body?.email === 'string' && req.body.email.trim()) ||
-      null;
+    // Email destination is always the account owner's email from DB.
+    let destinationEmail = null;
 
-    if (!destinationEmail && user_id) {
+    if (user_id) {
       const userRows = await sql`SELECT email FROM users WHERE id = ${user_id}`;
       if (userRows.length > 0) {
         destinationEmail = userRows[0].email;
@@ -353,19 +344,17 @@ export async function exportProjectReport(req, res) {
     }
 
     if (destinationEmail) {
-      console.log(`[EMAIL] Sending report to: ${destinationEmail}`);
       try {
         if (!pdfBuffer || pdfBuffer.length === 0) {
           throw new Error("PDF buffer is empty and cannot be emailed.");
         }
         await sendEmail(destinationEmail, pdfData, pdfBuffer);
-        console.log(`[EMAIL] Sent successfully to: ${destinationEmail}`);
         // ✅ FIX: surface success to client via header (PDF download continues either way)
         res.setHeader('X-Email-Sent', 'true');
         res.setHeader('X-Email-To', destinationEmail);
       } catch (error) {
-        // ✅ FIX: was silently swallowed — now logged with full error and surfaced in header
-        console.error('[EMAIL] Send failed:', error.message, error.stack);
+        // ✅ FIX: was silently swallowed — now logged (message only) and surfaced in header
+        console.error('[EMAIL] Send failed:', error.message);
         res.setHeader('X-Email-Sent', 'false');
         res.setHeader('X-Email-Error', error.message.substring(0, 200));
       }
