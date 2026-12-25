@@ -16,7 +16,7 @@ Rule: this file is written only by the orchestrator. Git wins on conflict.
 |---|---|---|---|---|---|---|
 | W0-BE | Backend route/security audit | subagent (free model) | outer `audit/backend-contract` | MERGED | `cef7628` → merge `642f34e` | folded into plan §3 (S1–S15 + AppError arg-order bug, auto-renew, validation gaps) |
 | W0-FE | Web reference audit | subagent (free model) | outer `audit/frontend-contract` | DOING | — | merge `docs/frontend-audit.md` |
-| W0-MOB | Mobile call-map audit | subagent (free model) | APP `audit/mobile-calls` | DOING | — | merge `docs/integration/mobile-audit.md` |
+| W0-MOB | Mobile call-map audit | subagent (free model) | APP `audit/mobile-calls` | MERGED | `811c32e` → merge `ce83123` | in APP `docs/integration/mobile-audit.md`; confirms plan §1 + token-prefix logging `api.ts:153`, unused plan-switch confirm step |
 | W0-PLAN | `docs/plan.md` + this file | orchestrator | outer `develop` | DOING | (this commit) | fold audit findings in |
 | W0-DB | Local test DB (initdb `/tmp/opencode/apex-pgtest-data` @55432, db `apex_test`) | orchestrator | local only | MERGED (env, not a repo) | — | seed fixtures per test task |
 | W1-T1 | Test setup mobile (jest/expo minimal) + typecheck/lint scripts | TBD worker | APP `feature/test-setup` | TODO | — | after W0 audits |
