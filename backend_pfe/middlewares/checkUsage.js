@@ -91,7 +91,7 @@ export default function checkUsage(featureKey) {
       const getUsage = usageMap[featureKey];
 
       if (!getUsage) {
-        return next(new AppError(`No usage counter implemented for: ${featureKey}`, 'عداد الاستخدام غير معمول به لـ: ${featureKey}', 'INTERNAL_ERROR', 500));
+        return next(new AppError(`No usage counter implemented for: ${featureKey}`, `عداد الاستخدام غير معمول به لـ: ${featureKey}`, 'INTERNAL_ERROR', 500));
       }
 
       const used       = await getUsage(userId, subscription.subscription_id);
@@ -99,7 +99,7 @@ export default function checkUsage(featureKey) {
 
       if (used >= limitParsed) {
         const featureDisplayName = featureKey.replace('_limit', '').replace('_', ' ');
-        const err = new AppError(`You have reached your limit for ${featureDisplayName}`, 'لقد بلغت الحد الأقصى لـ ${featureDisplayName}', 'LIMIT_REACHED', 403);
+        const err = new AppError(`You have reached your limit for ${featureDisplayName}`, `لقد بلغت الحد الأقصى لـ ${featureDisplayName}`, 'LIMIT_REACHED', 403);
         err.details = [{ featureKey, used, limit: limitParsed }];
         return next(err);
       }
