@@ -19,8 +19,8 @@ Rule: this file is written only by the orchestrator. Git wins on conflict.
 | W0-MOB | Mobile call-map audit | subagent (free model) | APP `audit/mobile-calls` | MERGED | `811c32e` → merge `ce83123` | in APP `docs/integration/mobile-audit.md`; confirms plan §1 + token-prefix logging `api.ts:153`, unused plan-switch confirm step |
 | W0-PLAN | `docs/plan.md` + this file | orchestrator | outer `develop` | DOING | (this commit) | fold audit findings in |
 | W0-DB | Local test DB (initdb `/tmp/opencode/apex-pgtest-data` @55432, db `apex_test`) | orchestrator | local only | MERGED (env, not a repo) | — | seed fixtures per test task |
-| W1-T1 | Test setup mobile (jest/expo minimal) + typecheck/lint scripts | subagent `opencode/big-pickle` (free) | APP `feature/test-setup` | DOING | — | worktree `/tmp/opencode/apex-app-test-setup` |
-| W1-T2 | Base URL single source `EXPO_PUBLIC_API_URL` + upgrade cache invalidation | TBD worker | APP `feature/base-url` | TODO | — | after W1-T1 (shares package.json) |
+| W1-T1 | Test setup mobile (jest/expo minimal) + typecheck/lint scripts | subagent `opencode/big-pickle` (free), reviewed by `opencode/deepseek-v4.1-flash-free` | APP `feature/test-setup` | MERGED | `6583c7d` → merge `994fab6` | verified on develop: 9/9 tests, tsc 0; worktree+branch removed |
+| W1-T2 | Base URL single source `EXPO_PUBLIC_API_URL` + upgrade cache invalidation | TBD worker | APP `feature/base-url` | DOING | — | dispatched 2026-12-25; owns config.ts/network.ts/eas.json/.env.example + app/_layout.tsx boot call |
 | W1-T3 | HTTP client + auth/refresh alignment (`x-lang`, envelope `{success,data}`, no mock fallback, no `any`) | TBD worker | APP `feature/auth-http` | TODO | — | after W1-T2 |
 | W1-T4 | Shared types/mappers vs real PFE shapes (incl. budget_type on calculate, service lines typed, skipped arrays surfaced) | TBD worker | APP `feature/api-types` | TODO | — | after W1-T3 |
 | W2-P1 | Projects + categories screens vs PFE | TBD worker | APP `feature/projects-categories` | TODO | — | Wave 2 parallel |
