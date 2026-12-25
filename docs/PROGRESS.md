@@ -14,7 +14,7 @@ Rule: this file is written only by the orchestrator. Git wins on conflict.
 
 | ID | Task | Owner | Repo/Branch | Status | Last commit | Next step |
 |---|---|---|---|---|---|---|
-| W0-BE | Backend route/security audit | subagent (free model) | outer `audit/backend-contract` | DOING | — | merge `docs/backend-audit.md` |
+| W0-BE | Backend route/security audit | subagent (free model) | outer `audit/backend-contract` | MERGED | `cef7628` → merge `642f34e` | folded into plan §3 (S1–S15 + AppError arg-order bug, auto-renew, validation gaps) |
 | W0-FE | Web reference audit | subagent (free model) | outer `audit/frontend-contract` | DOING | — | merge `docs/frontend-audit.md` |
 | W0-MOB | Mobile call-map audit | subagent (free model) | APP `audit/mobile-calls` | DOING | — | merge `docs/integration/mobile-audit.md` |
 | W0-PLAN | `docs/plan.md` + this file | orchestrator | outer `develop` | DOING | (this commit) | fold audit findings in |
@@ -31,6 +31,8 @@ Rule: this file is written only by the orchestrator. Git wins on conflict.
 | W2-B2 | Backend fix: recalc must always replace service lines | TBD worker | outer `fix/recalc-service-lines` | TODO | — | failing test first |
 | W2-B3 | Backend fix: remove token/PII logging (`console.log(req)`, refresh body, export email/data dumps), 500 `stack` leak | TBD worker | outer `fix/log-safety` | TODO | — | Wave 2 (disjoint files from B1/B2 where possible) |
 | W2-B4 | Backend fix: exchange-rate silent defaults + per-calculate external call/write; engine unknown-var injection; select `""→0` | TBD worker | outer `fix/engine-input-safety` | TODO | — | business-rule-safe changes only |
+| W2-B5 | Backend fix: broken `AppError` arg order (403/429 → 500 today) in authenticate/checkSubscription/checkUsage/rateLimit/authRateLimit | TBD worker | outer `fix/apperror-args` | TODO | — | verified `AppError.js:20` signature 2026-12-25; failing tests first |
+| W2-B6 | Backend fix: JWT_SECRET hard-coded fallback (switch token) fail-closed; dead duplicate `controllers/auth/subscription.service.js` removal (cleanup commit) | TBD worker | outer `fix/switch-secret` | TODO | — | audit §1.6/§1.11; byte-identical duplicate proven |
 | W3-C1 | Integration + upgrade path (old cached URL/session) | orchestrator | APP `develop` | TODO | — | after Waves 1–2 |
 | W3-C2 | Cleanup: remove `APP/server/`, dead scripts/deps, debug logs (own commits) | TBD worker | APP `feature/remove-old-server` | TODO | — | tag `before-server-removal` first |
 | W4-QA | Full QA: unit (engine hand-calc), API local-DB, contract, expo-doctor, expo export, E2E scenarios | orchestrator + workers | both `develop` | TODO | — | `docs/qa-report.md` |
