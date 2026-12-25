@@ -24,7 +24,7 @@ export const authRateLimit = (limit = 10, windowMs = 60_000) => {
     store.set(ip, bucket);
 
     if (bucket.length > limit) {
-      const err = new AppError('Too many requests, please try again later.', 'RATE_LIMIT', 429);
+      const err = new AppError('Too many requests, please try again later.', 'الرجاء المحاولة مرة أخرى، كثير من الطلبات', 'RATE_LIMIT', 429);
       err.details = [{ retryAfter: Math.ceil(windowMs / 1000) }];
       return next(err);
     }

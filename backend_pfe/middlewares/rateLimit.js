@@ -22,7 +22,7 @@ export const rateLimit = (limit = 10, windowMs = 60000) => {
 
     // تحقق limit
     if (requests[userId].length > limit) {
-      return next(new AppError('Too many requests, try later', 'RATE_LIMIT', 429));
+      return next(new AppError('Too many requests, try later', 'حاول لاحقًا، كثير من الطلبات', 'RATE_LIMIT', 429));
     }
 
     next();

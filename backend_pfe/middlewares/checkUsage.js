@@ -70,7 +70,7 @@ export default function checkUsage(featureKey) {
 
       // Safeguard — should never happen if middleware order is correct
       if (!subscription) {
-        return next(new AppError('No active subscription', 'NO_SUBSCRIPTION', 403));
+        return next(new AppError('No active subscription', 'لا يوجد اشتراك نشط', 'NO_SUBSCRIPTION', 403));
       }
 
       const features = subscription.features_snapshot;
@@ -78,7 +78,7 @@ export default function checkUsage(featureKey) {
 
       // Feature key not in this plan's snapshot
       if (limit === undefined || limit === null) {
-        return next(new AppError('This feature is not available in your current plan', 'FEATURE_NOT_AVAILABLE', 403));
+        return next(new AppError('This feature is not available in your current plan', 'هذه الميزة غير متوفرة في خطتك الحالية', 'FEATURE_NOT_AVAILABLE', 403));
       }
 
       // Unlimited — skip counting
@@ -91,14 +91,15 @@ export default function checkUsage(featureKey) {
       const getUsage = usageMap[featureKey];
 
       if (!getUsage) {
-        return next(new AppError(`No usage counter implemented for: ${featureKey}`, 'INTERNAL_ERROR', 500));
+        return next(new AppError(`No usage counter implemented for: ${featureKey}`, 'عداد الاستخدام غير معمول به لـ: ${featureKey}', 'INTERNAL_ERROR', 500));
       }
 
       const used       = await getUsage(userId, subscription.subscription_id);
       const limitParsed = parseInt(limit);
 
       if (used >= limitParsed) {
-        const err = new AppError(`You have reached your limit for ${featureKey.replace('_limit', '').replace('_', ' ')}`, 'LIMIT_REACHED', 403);
+        const featureDisplayName = featureKey.replace('_limit', '').replace('_', ' ');
+        const err = new AppError(`You have reached your limit for ${featureDisplayName}`, 'لقد بلغت الحد الأقصى لـ ${featureDisplayName}', 'LIMIT_REACHED', 403);
         err.details = [{ featureKey, used, limit: limitParsed }];
         return next(err);
       }

@@ -73,7 +73,7 @@ export default async function checkSubscription(req, res, next) {
 
     // ── 3. No subscription at all
     if (!subscription) {
-      return next(new AppError('No active subscription. Please choose a plan.', 'NO_SUBSCRIPTION', 403));
+      return next(new AppError('No active subscription. Please choose a plan.', 'لا يوجد اشتراك نشط. يرجى اختيار خطة', 'NO_SUBSCRIPTION', 403));
     }
 
     // ── 4. Attach raw row — checkUsage needs subscription_id + features_snapshot
