@@ -27,7 +27,7 @@ Rule: this file is written only by the orchestrator. Git wins on conflict.
 | W2-P2 | Estimation flow (calculate/save/delete, budget UI, skipped warning) | TBD worker | APP `feature/estimation` | TODO | — | Wave 2 parallel |
 | W2-P3 | Files/export (server PDF download → device file/share) | TBD worker | APP `feature/export-files` | TODO | — | Wave 2 parallel |
 | W2-P4 | Profile + subscription/plans vs PFE | TBD worker | APP `feature/profile-subscription` | TODO | — | Wave 2 parallel |
-| W2-B1 | Backend fix: ownership on estimation read / save-leaf / remove-leaf / export | TBD worker | outer `fix/ownership-estimation` | TODO | — | failing test first (local DB) |
+| W2-B1 | Backend fix: ownership on estimation read / save-leaf / remove-leaf / export | subagent `opencode/muse-ember-1.1-free` | outer `fix/ownership-estimation` | DOING | — | worktree `/tmp/opencode/apex-outer-ownership`; incl. D8 export email-override removal |
 | W2-B2 | Backend fix: recalc must always replace service lines | TBD worker | outer `fix/recalc-service-lines` | TODO | — | failing test first |
 | W2-B3 | Backend fix: remove token/PII logging (`console.log(req)`, refresh body, export email/data dumps), 500 `stack` leak | TBD worker | outer `fix/log-safety` | TODO | — | Wave 2 (disjoint files from B1/B2 where possible) |
 | W2-B4 | Backend fix: exchange-rate silent defaults + per-calculate external call/write; engine unknown-var injection; select `""→0` | TBD worker | outer `fix/engine-input-safety` | TODO | — | business-rule-safe changes only |
