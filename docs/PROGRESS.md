@@ -15,7 +15,7 @@ Rule: this file is written only by the orchestrator. Git wins on conflict.
 | ID | Task | Owner | Repo/Branch | Status | Last commit | Next step |
 |---|---|---|---|---|---|---|
 | W0-BE | Backend route/security audit | subagent (free model) | outer `audit/backend-contract` | MERGED | `cef7628` → merge `642f34e` | folded into plan §3 (S1–S15 + AppError arg-order bug, auto-renew, validation gaps) |
-| W0-FE | Web reference audit | subagent (free model) | outer `audit/frontend-contract` | DOING | — | merge `docs/frontend-audit.md` |
+| W0-FE | Web reference audit | subagent (free model) | outer `audit/frontend-contract` | MERGED | `8bab368` → merge `259b372` | web sends budget_type on calculate; web never sends `?email=`; web refresh stores "undefined" refreshToken (web bug, read-only — report only) |
 | W0-MOB | Mobile call-map audit | subagent (free model) | APP `audit/mobile-calls` | MERGED | `811c32e` → merge `ce83123` | in APP `docs/integration/mobile-audit.md`; confirms plan §1 + token-prefix logging `api.ts:153`, unused plan-switch confirm step |
 | W0-PLAN | `docs/plan.md` + this file | orchestrator | outer `develop` | DOING | (this commit) | fold audit findings in |
 | W0-DB | Local test DB (initdb `/tmp/opencode/apex-pgtest-data` @55432, db `apex_test`) | orchestrator | local only | MERGED (env, not a repo) | — | seed fixtures per test task |

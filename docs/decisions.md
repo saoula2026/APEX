@@ -32,5 +32,15 @@
 - Fix only where web behavior is preserved (ownership checks, stale service-line deletion, log/stack removal, input validation that web already satisfies). Anything needing a business rule (rounding, what market factor applies to, service budget pricing, email-on-export default) → keep behavior, list in final report questions.
 - Evidence: current behaviors cited per-fix in `docs/plan.md` §3.
 
+## D8 — Export email: drop arbitrary `?email=` destination, keep owner-email default (W0-FE evidence)
+- Problem: `GET /api/projects/:id/export` emails the PDF to any `?email=`/body address (open relay-ish) or, by default, silently to the account owner on every export (`estimation.controller.js:343-372`).
+- Evidence: web audit — web never sends `?email=` and ignores `X-Email-*` headers/filename (`frontend_pfe` export flow). Removing the arbitrary-destination override cannot break web.
+- Choice (for W2-B1): ignore client-supplied email destinations; keep sending to the account owner's own address (existing visible behavior via inbox) but stop logging addresses; mobile will surface `X-Email-Sent` state honestly. If product wants no auto-email, that's a business question in the final report, not a silent change.
+- Revert: restore the query/body read (one block).
+
+## D9 — Test quality gate: tests must exercise production code (from W2-B5 review)
+- A submitted test suite that constructs the buggy pattern itself and asserts the buggy outcome was rejected even though the fix diff was correct. Regression tests must import/call the real functions and fail on pre-fix code (red→green evidence required from the author).
+- Evidence: `backend_pfe/tests/apperror-middleware.test.mjs` at `8b4d8ea` (tautological); rework dispatched 2026-12-25.
+
 ## D7 — `verify_db.js` not run
 - It imports `APP/server/config/database.js` (old server) — reading it is enough; running it would hit the old DB config. Recorded as superseded by local test DB.
