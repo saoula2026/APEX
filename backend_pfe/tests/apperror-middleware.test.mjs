@@ -62,22 +62,20 @@ describe('AppError middleware - checkUsage feature-not-available', async () => {
 // 3. checkSubscription: no subscription via DB
 // ──────────────────────────────────────────────
 describe('AppError middleware - checkSubscription no-subscription', async () => {
-  it('checkSubscription with random userId -> error captured (DB-dependent)', async () => {
+  it('checkSubscription with unknown UUID userId -> 403 NO_SUBSCRIPTION (local test DB)', async () => {
     const middleware = (await import('../middlewares/checkSubscription.js')).default;
-    const randomUserId = `testuser-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const { randomUUID } = await import('node:crypto');
     const { req, res, next, captured } = makeCtx({
-      user: { userId: randomUserId, role: 'CLIENT' },
+      user: { userId: randomUUID(), role: 'CLIENT' },
       subscription: undefined,
     });
     await middleware(req, res, next);
-    // If next was called with an error, verify its properties
-    if (captured.err && captured.err.statusCode !== undefined) {
-      assert.strictEqual(captured.err.statusCode, 403, `expected statusCode 403, got ${captured.err.statusCode}`);
-      assert.strictEqual(captured.err.code, 'NO_SUBSCRIPTION', `expected code NO_SUBSCRIPTION, got ${captured.err.code}`);
-      assert.strictEqual(captured.err.message_en, 'No active subscription. Please choose a plan', `expected English msg, got ${captured.err.message_en}`);
-      assert.ok(captured.err.message_ar.includes('لا يوجد'), `expected Arabic msg about no subscription, got ${captured.err.message_ar}`);
-    }
-    // If captured.err is null/undefined, DB may be unreachable - that's acceptable
+    const err = captured.err;
+    assert.ok(err, 'next should have been called with an AppError (no vacuous pass)');
+    assert.strictEqual(err.statusCode, 403, `expected statusCode 403, got ${err.statusCode}`);
+    assert.strictEqual(err.code, 'NO_SUBSCRIPTION', `expected code NO_SUBSCRIPTION, got ${err.code}`);
+    assert.strictEqual(err.message_en, 'No active subscription. Please choose a plan.', `expected English msg, got ${err.message_en}`);
+    assert.ok(err.message_ar.includes('لا يوجد'), `expected Arabic msg about no subscription, got ${err.message_ar}`);
   });
 });
 
