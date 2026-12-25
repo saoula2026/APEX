@@ -12,7 +12,7 @@ export default async function authenticate(req, res, next) {
     if (rows.length === 0) return next(new NotFoundError('User not found in database.'));
     const user = rows[0];
     if (user.status === 'INACTIVE') {
-      return next(new AppError('Your account is inactive.', 'ACCOUNT_INACTIVE', 403));
+      return next(new AppError('Your account is inactive.', 'حسابتك غير فعالة', 'ACCOUNT_INACTIVE', 403));
     }
     req.user = { userId: user.id, role: user.role, status: user.status };
     next();
