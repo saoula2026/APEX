@@ -339,6 +339,11 @@ export async function saveLeafResult(dto, userId) {
         DELETE FROM estimation_detail_material
         WHERE project_details_id = ${projectDetailsId}
       `;
+
+      await tx`
+        DELETE FROM estimation_detail_service
+        WHERE project_details_id = ${projectDetailsId}
+      `;
     } else {
       // First save — insert new leaf
       const [inserted] = await tx`
@@ -387,13 +392,9 @@ export async function saveLeafResult(dto, userId) {
     }
 
     // ── Service lines ──────────────────────────────────────────────────
+    // Old service rows are deleted unconditionally on the recalculation
+    // path above, so insert new lines here only when present.
     if (dto.service_lines && dto.service_lines.length > 0) {
-      // Remove old service lines for this leaf on recalculation
-      await tx`
-        DELETE FROM estimation_detail_service
-        WHERE project_details_id = ${projectDetailsId}
-      `;
-
       await tx`
         INSERT INTO estimation_detail_service ${tx(
           dto.service_lines.map(sv => ({

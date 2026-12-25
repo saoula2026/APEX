@@ -56,6 +56,7 @@ export const SaveLeafResultSchema = z.object({
     sub_total:           z.number().finite(),
     unit_id:             UUID.optional().nullable(),
   })).optional().default([]),
+  exchange_rate_snapshot: z.number().positive().optional(),
   leaf_total: z.number().nonnegative(),
 });
 
