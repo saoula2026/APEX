@@ -19,7 +19,7 @@ Rule: this file is written only by the orchestrator. Git wins on conflict.
 | W0-MOB | Mobile call-map audit | subagent (free model) | APP `audit/mobile-calls` | MERGED | `811c32e` → merge `ce83123` | in APP `docs/integration/mobile-audit.md`; confirms plan §1 + token-prefix logging `api.ts:153`, unused plan-switch confirm step |
 | W0-PLAN | `docs/plan.md` + this file | orchestrator | outer `develop` | DOING | (this commit) | fold audit findings in |
 | W0-DB | Local test DB (initdb `/tmp/opencode/apex-pgtest-data` @55432, db `apex_test`) | orchestrator | local only | MERGED (env, not a repo) | — | seed fixtures per test task |
-| W1-T1 | Test setup mobile (jest/expo minimal) + typecheck/lint scripts | TBD worker | APP `feature/test-setup` | TODO | — | after W0 audits |
+| W1-T1 | Test setup mobile (jest/expo minimal) + typecheck/lint scripts | subagent `opencode/big-pickle` (free) | APP `feature/test-setup` | DOING | — | worktree `/tmp/opencode/apex-app-test-setup` |
 | W1-T2 | Base URL single source `EXPO_PUBLIC_API_URL` + upgrade cache invalidation | TBD worker | APP `feature/base-url` | TODO | — | after W1-T1 (shares package.json) |
 | W1-T3 | HTTP client + auth/refresh alignment (`x-lang`, envelope `{success,data}`, no mock fallback, no `any`) | TBD worker | APP `feature/auth-http` | TODO | — | after W1-T2 |
 | W1-T4 | Shared types/mappers vs real PFE shapes (incl. budget_type on calculate, service lines typed, skipped arrays surfaced) | TBD worker | APP `feature/api-types` | TODO | — | after W1-T3 |
@@ -31,7 +31,7 @@ Rule: this file is written only by the orchestrator. Git wins on conflict.
 | W2-B2 | Backend fix: recalc must always replace service lines | TBD worker | outer `fix/recalc-service-lines` | TODO | — | failing test first |
 | W2-B3 | Backend fix: remove token/PII logging (`console.log(req)`, refresh body, export email/data dumps), 500 `stack` leak | TBD worker | outer `fix/log-safety` | TODO | — | Wave 2 (disjoint files from B1/B2 where possible) |
 | W2-B4 | Backend fix: exchange-rate silent defaults + per-calculate external call/write; engine unknown-var injection; select `""→0` | TBD worker | outer `fix/engine-input-safety` | TODO | — | business-rule-safe changes only |
-| W2-B5 | Backend fix: broken `AppError` arg order (403/429 → 500 today) in authenticate/checkSubscription/checkUsage/rateLimit/authRateLimit | TBD worker | outer `fix/apperror-args` | TODO | — | verified `AppError.js:20` signature 2026-12-25; failing tests first |
+| W2-B5 | Backend fix: broken `AppError` arg order (403/429 → 500 today) in authenticate/checkSubscription/checkUsage/rateLimit/authRateLimit | subagent `openrouter/z-ai/glm-5.3:free` | outer `fix/apperror-args` | DOING | — | worktree `/tmp/opencode/apex-outer-apperror`; TDD red→green required |
 | W2-B6 | Backend fix: JWT_SECRET hard-coded fallback (switch token) fail-closed; dead duplicate `controllers/auth/subscription.service.js` removal (cleanup commit) | TBD worker | outer `fix/switch-secret` | TODO | — | audit §1.6/§1.11; byte-identical duplicate proven |
 | W3-C1 | Integration + upgrade path (old cached URL/session) | orchestrator | APP `develop` | TODO | — | after Waves 1–2 |
 | W3-C2 | Cleanup: remove `APP/server/`, dead scripts/deps, debug logs (own commits) | TBD worker | APP `feature/remove-old-server` | TODO | — | tag `before-server-removal` first |
