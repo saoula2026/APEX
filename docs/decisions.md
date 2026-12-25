@@ -38,6 +38,10 @@
 - Choice (for W2-B1): ignore client-supplied email destinations; keep sending to the account owner's own address (existing visible behavior via inbox) but stop logging addresses; mobile will surface `X-Email-Sent` state honestly. If product wants no auto-email, that's a business question in the final report, not a silent change.
 - Revert: restore the query/body read (one block).
 
+## D10 — Remaining workers pinned to Muse free (user, 2026-12-25)
+- User asked to continue with "Muse from OpenRouter". Catalog check: no Muse model is listed under provider `openrouter`; the only Muse is `opencode/muse-ember-1.1-free` (input/output cost 0, active). All further dispatches (workers + reviewers) pin `opencode/muse-ember-1.1-free`. Paid models remain prohibited (D1).
+- Revert: dispatch without `model` pin.
+
 ## D9 — Test quality gate: tests must exercise production code (from W2-B5 review)
 - A submitted test suite that constructs the buggy pattern itself and asserts the buggy outcome was rejected even though the fix diff was correct. Regression tests must import/call the real functions and fail on pre-fix code (red→green evidence required from the author).
 - Evidence: `backend_pfe/tests/apperror-middleware.test.mjs` at `8b4d8ea` (tautological); rework dispatched 2026-12-25.
