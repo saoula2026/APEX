@@ -42,13 +42,47 @@ All mobile call paths in `src/api/api.ts` + `authApi.ts` map to real PFE routes
 /estimation/leaf /ai/questions|expert|faq/:id`); profile update uses `PATCH /me`;
 no mobile call targets `/api/settings` (admin-only) or admin/blog/materials/services routes.
 
-## NOT RUN (honest)
+## Extended scenario run (2026-12-26, second pass — all scenarios executed)
+
+Backend `tests/full-scenarios.test.mjs` (21 tests, real HTTP vs local DB) — **PASS 21/21**,
+full backend total now **79/79**. New bugs found & fixed during this pass:
+- **bcrypt 72-byte truncation** made every refresh token of a user interchangeable
+  (rotation never revoked old tokens) — fixed with SHA-256 pre-hash in `auth.service.js`
+  (register/login/refresh/logout). Existing users must log in once after deploy.
+- `GET /verify-reset-token` without token returned 500 — now 401 `AuthError`.
+- Remaining recipient-address logs in `emailService.js` removed.
+Covered: auth lifecycle (weak password 400, duplicate 409, wrong password 401, rotation,
+expired access/refresh 401, inactive 403, logout invalidation, forgot-password generic 200,
+reset-token checks), plans/subscriptions (create 201/duplicate 409, usage shape, two-step
+switch request→confirm 200, re-confirm 409, wrong-user token 400), projects (JSON 201,
+multipart-no-file 201, multipart-with-PNG controlled 500 `INTERNAL_ERROR` no-stack with
+server log proving failure is only `Must supply api_key` at Cloudinary), categories
+(tree/root/children/leaf, invalid UUID 400), calculate (401 unauth, 400 empty values,
+unknown formula controlled 500, broken-formula material in `skipped_materials`),
+export-with-no-leaves 404, public materials/services/units/blog lists, AI questions+FAQ
+200 with seeded question, AI expert controlled 500 without Groq key (no stack).
+
+Mobile web drive-through (Expo web build + system Chrome headless, backend on localhost):
+- **Upgrade simulation PASS**: legacy `@apex_resolved_api_url` + `customServerUrl` seeded
+  pre-boot → both deleted, migration flag set, **0 requests to the old Railway host**,
+  10 requests to the env backend, dashboard rendered with seeded session.
+- **Arabic/RTL PASS**: full Arabic UI, mirrored RTL layout (screenshot-verified).
+- **Create project via UI PASS**: form validation blocks missing TYPE (localized error),
+  selecting type + submit creates the project (visible in list + DB).
+- **Export via UI**: dialog opens; confirm on web fails gracefully with
+  "Device document directory is unavailable" (expo-file-system has no documentDirectory
+  on web — native-only; backend PDF path itself proven by HTTP tests). Native share-sheet
+  remains a manual device check.
+- **Offline PASS**: backend stopped → "Something went wrong / Could not reach the server"
+  error screen + global "Connection Issue / Retry" feedback; no crash, no mock data.
+
+## Still NOT RUN (honest)
 
 | Item | Reason |
 |---|---|
-| Real-device flows (share sheet, RTL layout, airplane mode, image picker upload) | no device/emulator in this environment → manual checklist in final report |
-| Project image upload end-to-end | requires Cloudinary credentials (names only known); JSON create path verified, multipart-without-file verified by backend tests' payloads |
-| Email flows (reset/switch/export mail) | no SMTP credentials; mock-mode paths exercised only |
-| AI expert (Groq) | no `GROQ_API_KEY`; route/auth/usage wiring verified statically + by contract |
+| Native share sheet / opening the downloaded PDF on a phone | no physical device/emulator; web build cannot exercise `documentDirectory` |
+| Project image upload success | requires Cloudinary credentials; failure mode verified (`Must supply api_key` at upload step, controlled 500 to client) |
+| Email delivery (reset/switch/export mail) | no SMTP credentials; mock-mode and token flows verified |
+| AI expert success response | no `GROQ_API_KEY`; controlled failure verified, questions/FAQ verified |
 | Production PFE URL | UNKNOWN (not invented); release build must inject `EXPO_PUBLIC_API_URL` |
-| Upgrade with real old session | migration logic unit-tested (25 network tests); old-token rejection path = backend 401 → mobile clear-session (code-verified, not device-run) |
+| Upgrade on a real installed old build | simulated faithfully in browser (pre-boot legacy keys) + unit tests; physical install remains a manual check |
