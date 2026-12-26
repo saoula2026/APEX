@@ -496,30 +496,3 @@ export async function removeLeaf(project_details_id, userId) {
   });
 }
 
-// ─── Export helpers ───────────────────────────────────────────────────────────
-
-export async function getExportData(project_id, user_id) {
-  const project = await getProjectById(project_id, user_id);
-
-  const [estimation] = await sql`
-    SELECT * FROM estimation
-    WHERE project_id = ${project_id}
-    ORDER BY created_at DESC
-    LIMIT 1
-  `;
-
-  let details = [];
-  if (estimation) {
-    details = await sql`
-      SELECT
-        pd.*,
-        c.name_en AS category_name_en,
-        c.name_ar AS category_name_ar
-      FROM project_details pd
-      LEFT JOIN categories c ON c.category_id = pd.category_id
-      WHERE pd.estimation_id = ${estimation.estimation_id}
-    `;
-  }
-
-  return { project, estimation, details };
-}
