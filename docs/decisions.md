@@ -38,6 +38,11 @@
 - Choice (for W2-B1): ignore client-supplied email destinations; keep sending to the account owner's own address (existing visible behavior via inbox) but stop logging addresses; mobile will surface `X-Email-Sent` state honestly. If product wants no auto-email, that's a business question in the final report, not a silent change.
 - Revert: restore the query/body read (one block).
 
+## D11 — OpenCode free quota exhausted; switched to OpenRouter free (2026-12-26)
+- `opencode/muse-ember-1.1-free` (and other OpenCode free) hit "Free usage limit reached" on subagent dispatch (B2 review + T4 worker errored). No Muse model exists under `openrouter` in the catalog (checked).
+- Choice: remaining workers/reviewers pinned to verified-$0 OpenRouter free models (e.g. `openrouter/z-ai/glm-5.3:free`, `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`). Still zero paid models (D1 preserved). Reviewer ≠ author model maintained.
+- Revert: switch pin back to `opencode/muse-ember-1.1-free` when quota resets.
+
 ## D10 — Remaining workers pinned to Muse free (user, 2026-12-25)
 - User asked to continue with "Muse from OpenRouter". Catalog check: no Muse model is listed under provider `openrouter`; the only Muse is `opencode/muse-ember-1.1-free` (input/output cost 0, active). All further dispatches (workers + reviewers) pin `opencode/muse-ember-1.1-free`. Paid models remain prohibited (D1).
 - Revert: dispatch without `model` pin.
