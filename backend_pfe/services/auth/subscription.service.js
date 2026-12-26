@@ -472,10 +472,21 @@ export const isSamePlan = (planId1, planId2) => {
 // Only embeds userId + newPlanId — subscriptionId no longer needed
 // because confirmSwitchPlan delegates to createSubscription.
 // ──────────────────────────────────────────────────────────────
+const getSwitchSecret = () => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new AuthError(
+      'Server misconfiguration: JWT_SECRET is not set',
+      'خطأ في إعداد الخادم: JWT_SECRET غير محدد',
+    );
+  }
+  return secret;
+};
+
 export const generateSwitchToken = (userId, newPlanId) => {
   return jwt.sign(
     { userId, newPlanId },
-    process.env.JWT_SECRET || 'your-secret-key',
+    getSwitchSecret(),
     { expiresIn: '15m' },
   );
 };
@@ -484,8 +495,9 @@ export const generateSwitchToken = (userId, newPlanId) => {
 // Validate Switch Token
 // ──────────────────────────────────────────────────────────────
 export const validateSwitchToken = (token) => {
+  const secret = getSwitchSecret();
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');
+    const decoded = jwt.verify(token, secret);
     return {
       userId: decoded.userId,
       newPlanId: decoded.newPlanId,
