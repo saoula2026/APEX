@@ -40,6 +40,8 @@ Rule: this file is written only by the orchestrator. Git wins on conflict.
 | W4-QA | Full QA: unit (engine hand-calc), API local-DB, contract, expo-doctor, expo export, E2E scenarios | orchestrator + workers | both `develop` | TODO | — | `docs/qa-report.md` |
 | W4-REL | `release/integration` in both repos, remove worktrees, `docs/final-report.md` (Arabic) | orchestrator | outer `release/integration`, APP `release/integration` | TODO | — | user merges to main |
 
+| W3-BCLEAN | Backend cleanup: dead duplicate subscription.service, dead getExportData, disabled cronJobs + node-cron dep | orchestrator (direct, verified) | outer `chore/backend-cleanup` | MERGED | `62c0c4c` → merge `5f8e336` | 58/58 backend tests after deletion; `your-secret-key` now only in tests |
+
 ## Blocked
 
 - PFE production URL for `eas.json` production profile: UNKNOWN (frontend `.env` has only `VITE_API_URL` name; value not read). Dev/test use local/LAN URL. Release build needs user-supplied value — does not block local QA.
