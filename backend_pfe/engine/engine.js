@@ -16,6 +16,13 @@ export class CalculationEngine {
 
     const adminMarketFactor = await this.repo.getMarketFactor();
 
+    if (!Number.isFinite(latestRate) || latestRate <= 0) {
+      throw new EngineError(`Invalid exchange rate: ${latestRate}`);
+    }
+    if (!Number.isFinite(adminMarketFactor) || adminMarketFactor <= 0) {
+      throw new EngineError(`Invalid market factor: ${adminMarketFactor}`);
+    }
+
     // ── 2. Load selected formula and its field definitions ────────────────
     const selectedFormula = await this.repo.getFormula(input.selected_formula_id);
     this.assertFormulaType(selectedFormula, 'NON_MATERIAL');
@@ -106,7 +113,16 @@ export class CalculationEngine {
       }
 
       const waste = mat.default_waste_factor;
-      const qtyW  = this.r4(rawQty * (1 + waste));
+      if (typeof waste !== 'number' || !Number.isFinite(waste) || waste < 0) {
+        skippedMaterials.push({
+          material_id:      mat.material_id,
+          material_name:    mat.material_name,
+          material_name_en: mat.material_name_en,
+          material_name_ar: mat.material_name_ar,
+          reason:           `Invalid waste factor: ${waste}`,
+        });
+        continue;
+      }
 
       // ✅ Select price based on budget type
       const priceUsd =
@@ -115,6 +131,19 @@ export class CalculationEngine {
           : budgetType === 'HIGH'
           ? (mat.max_price_usd ?? mat.unit_price_usd)
           : mat.unit_price_usd;
+
+      if (typeof priceUsd !== 'number' || !Number.isFinite(priceUsd) || priceUsd <= 0) {
+        skippedMaterials.push({
+          material_id:      mat.material_id,
+          material_name:    mat.material_name,
+          material_name_en: mat.material_name_en,
+          material_name_ar: mat.material_name_ar,
+          reason:           `Invalid ${budgetType} price: ${priceUsd}`,
+        });
+        continue;
+      }
+
+      const qtyW  = this.r4(rawQty * (1 + waste));
 
       const sub_dzd = this.r2(
         qtyW * priceUsd * latestRate * adminMarketFactor
@@ -358,9 +387,14 @@ for (const svc of services) {
     const vars = {};
 
     for (const [k, v] of Object.entries(fv)) {
-      const field = fieldDefs.find(f => f.field_id === k);
+      const field = fieldDefs.find(
+        f => f.field_id === k || f.variable_name === k
+      );
 
-      const symbol   = field?.variable_name || k;
+      // Unknown client keys are ignored (never injected into formula vars).
+      if (!field) continue;
+
+      const symbol   = field.variable_name || field.field_id;
       const typeName = (field?.field_type_name || 'number');
 
       let numVal;
@@ -381,16 +415,27 @@ for (const svc of services) {
         }
 
       } else if (typeName.includes('select')) {
-        numVal = Number(v);
+        let parsed;
 
-        if (!isFinite(numVal)) {
+        if (typeof v === 'number') {
+          parsed = v;
+        } else if (typeof v === 'string') {
+          const trimmed = v.trim();
+          parsed = trimmed === '' ? NaN : Number(trimmed);
+        } else {
+          parsed = NaN;
+        }
+
+        if (!Number.isFinite(parsed)) {
           throw new EngineError(
             `Field "${k}" is SELECT`
           );
         }
 
+        numVal = parsed;
+
       } else {
-        if (typeof v !== 'number' || !isFinite(v)) {
+        if (typeof v !== 'number' || !Number.isFinite(v)) {
           throw new EngineError(
             `Invalid value for field "${k}"`
           );
@@ -399,8 +444,8 @@ for (const svc of services) {
         numVal = v;
       }
 
-      vars[symbol] = numVal;
-      vars[k]      = numVal;
+      vars[symbol]      = numVal;
+      vars[field.field_id] = numVal;
     }
 
     return vars;
