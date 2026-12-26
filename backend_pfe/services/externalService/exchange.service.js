@@ -3,10 +3,32 @@ import sql from '../../config/database.js';
 
 const getExchangeSettings = async () => {
     try {
+        const cachedRows = await sql`
+            SELECT
+                official_rate,
+                final_applied_rate,
+                (last_sync_at = CURRENT_DATE) AS is_today
+            FROM exchange_rate_log
+            ORDER BY created_at DESC
+            LIMIT 1
+        `;
+        const cached = cachedRows[0];
+        if (cached?.is_today) {
+            console.log('✅ Taux de change du jour récupéré depuis la base : 1 USD = ' + cached.official_rate + ' DZD');
+            return {
+                official_rate: cached.official_rate,
+                final_applied_rate: cached.final_applied_rate,
+                source: 'database',
+            };
+        }
+    } catch (error) {
+        console.error('❌ Erreur lecture cache Exchange :', error.message);
+    }
+
+    try {
         const apiUrl = 'https://api.exchangerate-api.com/v4/latest/USD';
         console.log('🌍 Tentative de connexion à l\'API Exchange Rate...');
         const response = await axios.get(apiUrl, { timeout: 3000 });
-        console.log('📡 Réponse API:', response.data);
         const newRate = response.data.rates.DZD;
 
         if (newRate) {

@@ -179,7 +179,13 @@ export class PostgresEngineRepository {
       ORDER BY created_at DESC
       LIMIT 1
     `;
-    return rows[0]?.rate || 134.0;
+    if (!rows[0]) return 134.0;
+
+    const rate = Number.parseFloat(rows[0].rate);
+    if (!Number.isFinite(rate) || rate <= 0) {
+      throw new RepositoryError(`Invalid latest exchange rate: ${rows[0].rate}`);
+    }
+    return rate;
   }
 
   async getMarketFactor() {
@@ -189,7 +195,7 @@ export class PostgresEngineRepository {
       LIMIT 1
     `;
     if (!rows[0]) throw new RepositoryError('Market factor not found in financial_settings');
-    return rows[0].market_factor;
+    return Number(rows[0].market_factor);
   }
 
   async getProjectDetails(projectId) {
