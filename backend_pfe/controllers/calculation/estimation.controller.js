@@ -66,22 +66,13 @@ export async function getLeafCategory(req, res) {
  */
 export async function calculate(req, res) {
   try {
-    console.log(req);
     const input = CalculationInputSchema.parse(req.body);
-
-    console.log('🚀 Calcul lancé pour le projet:', req.body.projectId || 'N/A (Brouillon)');
-    console.log('📥 Input reçu:', JSON.stringify(input, null, 2));
-    console.log('🌐 Appel de l\'API Exchange Rate en cours...');
 
     const exchangeInfo = await getExchangeSettings();
     const result = await service.runCalculation(input);
 
-    console.log(`✅ Calcul terminé (Taux utilisé : 1 USD = ${exchangeInfo.official_rate} DZD) - ${exchangeInfo.source === 'external_api' ? 'API' : 'Cache/Défaut'}`);
-
     // ----- [NOUVEAU FLUX: Génération PDF + Email] -----
     if (req.body.email) {
-      console.log('📄 Données envoyées au PDF :', result.material_lines?.length || 0, 'lignes');
-
       const pdfData = {
         projectName: req.body.projectName || 'Estimation Rapide',
         categoryName: req.body.categoryName || 'Calcul',
@@ -94,9 +85,7 @@ export async function calculate(req, res) {
 
       try {
         const pdfBuffer = await generatePDF(pdfData);
-        console.log(`🚀 Tentative d'envoi d'email à :`, req.body.email);
         await sendEmail(req.body.email, pdfData, pdfBuffer);
-        console.log(`✅ Email envoyé avec succès à : ${req.body.email}`);
         // ✅ FIX: surface email status so the client knows it was sent
         result.email_sent = true;
         result.email_to   = req.body.email;

@@ -81,7 +81,7 @@ export const sendConfirmationEmail = async (recipientEmail, confirmationToken) =
 
   try {
     if (!process.env.EMAIL_USER) {
-      console.log(`[MOCK EMAIL to ${recipientEmail}] Confirm Link: ${confirmationLink}`);
+      console.log('[sendConfirmationEmail] Mock mode — confirmation email skipped (no EMAIL_USER configured)');
       return; // Skip real email logic in dev without env vars
     }
     await transporter.sendMail(mailOptions);

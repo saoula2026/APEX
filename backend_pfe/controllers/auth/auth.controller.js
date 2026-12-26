@@ -57,7 +57,6 @@ export const login = async (req, res) => {
 
 export const refresh = async (req, res) => {
   try {
-    console.log(req.body);
     const result = await authService.refresh(req.body.refreshToken);
     ok(res, result);
   } catch (error) {

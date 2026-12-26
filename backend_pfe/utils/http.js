@@ -99,13 +99,31 @@ export function handleError(res, err) {
   }
 
   // ── Fallback: unexpected server error ─────────────────────────────────────
+  // Honor non-AppError errors that carry a valid HTTP status + machine code
+  // (e.g. services throwing a plain Error with statusCode/code attached).
+  if (
+    typeof err?.statusCode === 'number' &&
+    Number.isInteger(err.statusCode) &&
+    err.statusCode >= 400 &&
+    err.statusCode <= 599 &&
+    typeof err?.code === 'string' &&
+    err.code.length > 0
+  ) {
+    return res.status(err.statusCode).json({
+      success: false,
+      error: {
+        code:    err.code,
+        message: err.message || (lang === 'ar' ? 'حدث خطأ' : 'An error occurred'),
+      },
+    });
+  }
+
   console.error('[Server Error]', err);
   return res.status(500).json({
     success: false,
     error: {
       code:    'INTERNAL_ERROR',
       message: lang === 'ar' ? 'حدث خطأ غير متوقع في الخادم' : 'An unexpected server error occurred',
-      stack: err.stack,
     },
   });
 }
