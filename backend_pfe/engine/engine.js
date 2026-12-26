@@ -13,10 +13,8 @@ export class CalculationEngine {
 
     // ── 1. Fetch exchange rate and market factor ───────────────────────────
     const latestRate = await this.repo.getLatestExchangeRate();
-    console.log('📑 Exchange rate from DB:', latestRate);
 
     const adminMarketFactor = await this.repo.getMarketFactor();
-    console.log(`⚙️ Market Factor: ${adminMarketFactor}`);
 
     // ── 2. Load selected formula and its field definitions ────────────────
     const selectedFormula = await this.repo.getFormula(input.selected_formula_id);
@@ -90,10 +88,6 @@ export class CalculationEngine {
 
       try {
         rawQty = this.evalExpr(mf.expression, vars, mf);
-
-        console.log(
-          `🔍 [DEBUG] Material: ${mat.material_name} | Raw Qty: ${rawQty}`
-        );
       } catch (e) {
         skippedMaterials.push({
           material_id:      mat.material_id,
@@ -122,29 +116,11 @@ export class CalculationEngine {
           ? (mat.max_price_usd ?? mat.unit_price_usd)
           : mat.unit_price_usd;
 
-          console.log('======================');
-console.log('Material:', mat.material_name);
-console.log('LOW:', mat.min_price_usd);
-console.log('MEDIUM:', mat.unit_price_usd);
-console.log('HIGH:', mat.max_price_usd);
-console.log('Budget Type:', budgetType);
-
       const sub_dzd = this.r2(
         qtyW * priceUsd * latestRate * adminMarketFactor
       );
 
       const unit = await this.repo.getUnit(mat.unit_id);
-
-      console.log(`--- Material Check ---`);
-      console.log(`Budget Type: ${budgetType}`);
-      console.log(`Name: ${mat.material_name}`);
-      console.log(`Min Price: ${mat.min_price_usd}`);
-      console.log(`Medium Price: ${mat.unit_price_usd}`);
-      console.log(`Max Price: ${mat.max_price_usd}`);
-      console.log(`Selected Price: ${priceUsd}`);
-      console.log(`Rate: ${latestRate}`);
-      console.log(`Factor: ${adminMarketFactor}`);
-      console.log(`Subtotal DZD: ${sub_dzd}`);
 
       matLines.push({
         material_id:           mat.material_id,
@@ -241,11 +217,6 @@ for (const svc of services) {
     + (Number(svc.install_labor_price) || 0);
 
   const sub_dzd = this.r2(rawQty * unitPriceDZD);
-
-  console.log(`--- Service Check ---`);
-  console.log(`Name: ${svc.service_name}`);
-  console.log(`Unit Price (DZD): ${unitPriceDZD}`);
-  console.log(`Subtotal DZD: ${sub_dzd}`);
 
   svcLines.push({
     service_id: svc.service_id,

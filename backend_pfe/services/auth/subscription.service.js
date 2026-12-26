@@ -268,19 +268,16 @@ GET MY USAGE WITH LIMITS
   const sub = subResult[0];
   const subId = sub.subscription_id;
   const features = sub.features_snapshot ?? {};
-  console.log(features);
 
   // 1. Define usageMap FIRST before calling it
   const usageMap = {
     projects_limit: async (userId, subscriptionId) => {
-      console.log(userId, subscriptionId);
       const result = await sql`
         SELECT COUNT(*) AS count
         FROM projects
         WHERE user_id = ${userId}
           AND subscription_id = ${subscriptionId}
       `;
-      console.log(result)
       return parseInt(result[0].count);
     },
 
@@ -312,7 +309,6 @@ GET MY USAGE WITH LIMITS
     usageMap.ai_usage_limit(userId, subId),
     usageMap.leaf_calculations_limit(userId, subId)
   ]);
-  console.log(projectsCount, aiCount, leafCalculationsCount);
   const entry = (featureKey, rawCount) => {
     const limitRaw = features[featureKey];
     const unlimited = limitRaw === 'unlimited';
