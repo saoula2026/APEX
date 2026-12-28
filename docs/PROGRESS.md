@@ -24,20 +24,23 @@ Rule: this file is written only by the orchestrator. Git wins on conflict.
   Expo web `:8081`. Expo `--offline` conflicts with `--localhost`; the script
   uses `--offline` alone and Expo bound successfully. Fresh `npm ci` + fresh DB
   rerun: backend 82/82, APP 45/45 + tsc, frontend 1/1 + build.
-- Obscura matrix run: login, dashboard tabs, Arabic toggle, create project,
-  open project, leaf calculate + save all exercised on Expo web (PASS with
-  recorded console errors in `docs/errors.md`). Calculate/save UI persisted a
-  real leaf. Backend-down probe was partial; Obscura cannot emulate offline.
+- Obscura matrix runs (2 passes): login, dashboard tabs, Arabic toggle, create
+  project, open project, leaf calculate + save, settings sub-screens, history,
+  all-calculations, chat no-crash, export button, backend-down dashboard error
+  state, logout, register/forgot/OTP/reset logged-out renders — PASS with
+  recorded console errors in `docs/errors.md`. Calculation-details by leaf id
+  FAILS ("Calculation Not Found"). Obscura cannot emulate offline mode.
 - Obscura browser reached the authenticated dashboard after UI login; captured
   `/tmp/opencode/apex-after-login.png` and
   `/tmp/opencode/obscura-login-result.json` before the last restart. Browser
   reported 0 console errors, 3 RN web deprecation/fallback warnings.
 - No adb devices are connected and no emulator was started (user instruction).
-  Native app, `adb logcat`, secondary-screen buttons, and external-service
-  success paths remain NOT RUN. Do not claim web results as native.
-- `docs/errors.md` and `docs/test-matrix.md` now exist. Next: commit fix
-  branches and merge locally into `release/integration`; keep `main` untouched
-  (no tag/merge) until native + full-matrix verification is complete.
+  Native app, `adb logcat`, plan-switch/password-change completion,
+  delete-leaf UI, and external-service success paths remain NOT RUN.
+- `docs/errors.md` and `docs/test-matrix.md` now exist and reflect both Obscura
+  passes. Fixes were committed on `fix/end-to-end-local-stack` and merged
+  locally into `release/integration`; keep `main` untouched (no tag/merge)
+  until native verification is complete.
 
 ## Tasks
 

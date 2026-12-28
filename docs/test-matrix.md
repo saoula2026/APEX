@@ -16,7 +16,7 @@ Automated suites after clean install + fresh DB:
 | Frontend Vitest | **PASS 1/1** |
 | Frontend `npm run build` | **PASS** |
 
-Raw evidence: `/tmp/opencode/obscura-matrix-results.json`,
+Raw evidence: `/tmp/opencode/obscura-matrix-results.json` (+ `-matrix2-`/`-matrix3-` variants),
 `/tmp/opencode/obscura-matrix.log`, `/tmp/opencode/*-tests.log`,
 screenshots `/tmp/opencode/shot-*.png` (session-local), `docs/errors.md`.
 
@@ -42,14 +42,15 @@ screenshots `/tmp/opencode/shot-*.png` (session-local), `docs/errors.md`.
 | Category shortcuts → Tiling leaf | tap Construction → Tiling | leaf form | `/category/…055?title=Tiling`, INPUT DIMENSIONS | none new | PASS |
 | Leaf — Calculate | enter dimensions, CALCULATE ESTIMATION | results computed | `RESULTS Ready`, AREA + MATERIALS BREAKDOWN rendered | none new | PASS (script entered values yielding AREA 2000 m²) |
 | Leaf — Save | SAVE TO PROJECT HISTORY | leaf persisted | DB: 1 material + 1 service row; total_budget recomputed server-side | none new | PASS |
-| Forgot password screen | open via login link | form renders | reached via fixed Link; submit path not exercised end-to-end (no SMTP) | none observed | PARTIAL |
-| Register screen | visit route | form renders | route exists; full registration via UI not driven this run (API register covered by tests) | — | NOT RUN (UI) |
-| Verify OTP / Reset password screens | visit routes | forms render | not driven (needs emailed token) | — | NOT RUN |
-| Chat send | AI tab loaded | send message | not sent (Groq key absent; `/ai/questions` 404 recorded) | HTTP 404 | NOT RUN |
-| Settings: Personal info / Password / Plans / Subscription / Help / Terms / Privacy | visit each screen | screens render | routes inventoried (28 screen files); only Settings index driven in browser | — | NOT RUN (except index) |
-| All calculations / Estimation history detail / Calculation details | visit routes | lists render | History tab rendered empty state; detail screens not driven | — | NOT RUN |
+| Forgot password screen | open via login link, submit known email | generic success feedback | `POST /api/forgot-password` 200; “OTP Sent” feedback (no SMTP in local env) | none new | PASS |
+| Register screen (logged out) | visit + empty submit | form renders + validation | 4 inputs rendered; validation path exercised | expo-router nav warning on authed deep-link (see errors.md §11) | PASS |
+| Verify OTP screen (logged out) | visit route | form renders | rendered; copy shows “sent to undefined” defect (errors.md §11) | — | PASS (render) / FAIL (copy defect) |
+| Reset password screen (logged out) | visit route | form renders | rendered with new/confirm fields | — | PASS (render) |
+| Settings: Personal info | visit + read fields | current name shown | `APEX Local User` shown, email read-only | none new | PASS |
+| Settings: Password / Plans / Subscription | visit each | screens render with data | password (email-verified copy), plans list, ACTIVE Trial + usage rendered | none new | PASS |
+| Chat send | type + send message | no crash; controlled error without Groq key | message echoed, screen stable; no AI reply (no GROQ_API_KEY) | HTTP 404 `/ai/questions` (errors.md §4) | PASS (no-crash) |
 | Not-found screen | visit unknown route | fallback UI | not driven | — | NOT RUN |
-| Backend down (UI) | kill backend, reload app | error state, no crash | onboarding (static bundle) rendered, 0 console errors; authenticated error screen not reached in probe | none | PARTIAL |
+| Backend down (UI) | kill backend, reload authenticated dashboard | error state, no crash | “Something went wrong / Could not reach the server… Try Again”; backend restarted OK afterwards | connection errors expected | PASS |
 | Offline mode (browser) | `setOffline(true)` | offline handling | Obscura CDP lacks `Network.emulateNetworkConditions` | protocol error | NOT RUN |
 | Expired access token (API) | expired JWT → `GET /me` | 401 | `401 AUTH_ERROR "Invalid or expired token"` | — | PASS |
 | App restart while logged in | reload web page | session restored | restored (web reload) | none | PASS (web only) |
@@ -84,9 +85,18 @@ screenshots `/tmp/opencode/shot-*.png` (session-local), `docs/errors.md`.
 | Email delivery (reset/switch) | NOT RUN | No SMTP credentials locally |
 | AI expert success | NOT RUN | No `GROQ_API_KEY` (controlled failure verified in tests) |
 
+| Settings: Help / Terms / Privacy | visit each; accordion interaction | content renders | help rendered + accordion tapped; terms/privacy content rendered | none new | PASS |
+| Estimation history (with data) | visit after save | saved leaf listed | `TOTAL ESTIMATED COST DZD 3,950,000 Across 1 calculation(s)` | none new | PASS |
+| All calculations | visit route | list renders | saved TILING leaf listed | none new | PASS |
+| Calculation details by leaf id | open `/calculation-details/<project_details_id>` | details render | “Calculation Not Found — This calculation may have been removed” (errors.md §12) | — | FAIL |
+| Project export button (web) | tap Export PDF Report | web export attempt recorded | button found + clicked; native file/share NOT RUN | none new | PASS (web button) |
+| Backend down (authenticated dashboard) | kill backend, reload `/` | error state, no crash | “Something went wrong / Could not reach the server… Try Again” | connection errors expected | PASS |
+| Logout | Settings → Log Out | back to login/landing | landing shown | none new | PASS |
+| Auth-guard redirects | visit auth routes while logged in | redirect to dashboard | `/forgot-password`, `/verify-otp`, `/reset-password` deep-links redirect to dashboard while authenticated | expo-router nav warning on register deep-link | PASS (guard behaviour) |
+
 ## Summary
 
 - Automated: backend 82/82, APP 45/45 + tsc, frontend 1/1 + build — all PASS on fresh DB + fresh installs.
-- Browser (Obscura/Expo web): login, dashboard tabs, Arabic toggle, create project, open project, leaf calculate + save — PASS with recorded console errors (ScrollView stack overflow, stray text node, AI 404, external image 404s).
-- NOT RUN: all native checks, most secondary screens' buttons, offline emulation, external-service success paths.
+- Browser (Obscura/Expo web): login, dashboard tabs, Arabic toggle, create project, open project, leaf calculate + save, settings sub-screens, history/all-calculations, chat no-crash, export button, backend-down error state, logout — PASS with recorded console errors (ScrollView stack overflow, stray text node, AI 404, external image 404s). Calculation-details by leaf id FAILS (“Calculation Not Found”).
+- NOT RUN: all native checks, personal-info save persistence, plan switch confirm UI, password-change completion, delete-leaf UI, offline emulation (Obscura CDP lacks it), external-service success paths (SMTP/Cloudinary/Groq).
 - `main` must not be tagged/merged until native + full-matrix verification is complete.
