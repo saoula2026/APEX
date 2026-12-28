@@ -1,14 +1,43 @@
 # APEX Integration — PROGRESS (orchestrator-owned)
 
-Last sync with git: 2026-12-25 (outer `develop@f57cc66`, APP `develop@c6adb4e`).
+Last sync with git: 2026-12-28 (outer `fix/end-to-end-local-stack@acad990`, APP `fix/end-to-end-local-stack@a35a289`).
 Rule: this file is written only by the orchestrator. Git wins on conflict.
 
 ## Repos / branches
 
 | Repo | Path | main | develop | Notes |
 |---|---|---|---|---|
-| Outer (backend_pfe + frontend_pfe + docs) | `/home/ays/Apps/APEX/APEX` | `f57cc66` untouched | created from main, worktree `/tmp/opencode/apex-outer-develop` | outer main worktree has untracked `APP/` only |
-| Mobile APP (own repo) | `/home/ays/Apps/APEX/APEX/APP` | `c6adb4e` untouched | created from main, worktree `/tmp/opencode/apex-app-develop` | pre-existing unstaged `D api-contract.html` on APP main — never staged/committed by us |
+| Outer (backend_pfe + frontend_pfe + docs) | `/home/ays/Apps/APEX/APEX` | `f57cc66` untouched | `release/integration` equals `acad990`; work is on `fix/end-to-end-local-stack` | no extra worktrees |
+| Mobile APP (own repo) | `/home/ays/Apps/APEX/APEX/APP` | `c6adb4e` untouched | `release/integration` equals `a35a289`; work is on `fix/end-to-end-local-stack` | no extra worktrees |
+
+## Current handoff (2026-12-28)
+
+- Added the login Link-asChild single-style fix and a regression test. APP Jest:
+  45/45; `npx tsc --noEmit` passed.
+- Backend save-leaf now reruns the engine from DB budget type and submitted
+  dimensions; client totals, prices, quantities and result objects are ignored.
+  Forged-total tests: 3/3; full backend serial run: 82/82.
+- Full-scenario fixture now creates a schema-valid formula with an invalid
+  expression instead of violating the real resource-catalog FK.
+- Frontend Vitest: 1/1.
+- Local services: PostgreSQL `127.0.0.1:55432`, backend `:5000`, web `:5173`,
+  Expo web `:8081`. Expo `--offline` conflicts with `--localhost`; the script
+  uses `--offline` alone and Expo bound successfully. Fresh `npm ci` + fresh DB
+  rerun: backend 82/82, APP 45/45 + tsc, frontend 1/1 + build.
+- Obscura matrix run: login, dashboard tabs, Arabic toggle, create project,
+  open project, leaf calculate + save all exercised on Expo web (PASS with
+  recorded console errors in `docs/errors.md`). Calculate/save UI persisted a
+  real leaf. Backend-down probe was partial; Obscura cannot emulate offline.
+- Obscura browser reached the authenticated dashboard after UI login; captured
+  `/tmp/opencode/apex-after-login.png` and
+  `/tmp/opencode/obscura-login-result.json` before the last restart. Browser
+  reported 0 console errors, 3 RN web deprecation/fallback warnings.
+- No adb devices are connected and no emulator was started (user instruction).
+  Native app, `adb logcat`, secondary-screen buttons, and external-service
+  success paths remain NOT RUN. Do not claim web results as native.
+- `docs/errors.md` and `docs/test-matrix.md` now exist. Next: commit fix
+  branches and merge locally into `release/integration`; keep `main` untouched
+  (no tag/merge) until native + full-matrix verification is complete.
 
 ## Tasks
 
