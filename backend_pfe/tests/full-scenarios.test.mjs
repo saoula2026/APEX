@@ -222,10 +222,15 @@ describe('projects + categories + calculate', () => {
     assert.equal(empty.status, 400);
     const badFormula = await req('POST', '/calculate', { token: tokens.accessToken, body: { category_id: CAT_LEAF, selected_formula_id: '00000000-0000-0000-0000-0000000000ff', field_values: { [FIELD_L]: 1 } } });
     assert.ok(badFormula.status >= 500); noStack(badFormula);
-    // skipped material: formula_id points nowhere -> RepositoryError -> skipped list
+    // skipped material: formula row exists but has an invalid expression,
+    // which is schema-valid and still follows the engine's skip path.
     const badMatId = '00000000-0000-0000-0000-0000000000d9';
+    const badFormulaId = '00000000-0000-0000-0000-0000000000fa';
+    await sql`INSERT INTO formulas (formula_id, category_id, formula_type, expression, output_unit, name_en, version)
+      VALUES (${badFormulaId}, ${CAT_LEAF}, 'MATERIAL', 'unknown_symbol + 1', '00000000-0000-0000-0000-000000000011', 'Broken material formula', 1)
+      ON CONFLICT (formula_id) DO NOTHING`;
     await sql`INSERT INTO resource_catalog (material_id, category_id, unit_id, material_name_en, material_name_ar, min_price_usd, unit_price_usd, max_price_usd, default_waste_factor, formula_id, material_type)
-      VALUES (${badMatId}, ${CAT_LEAF}, '00000000-0000-0000-0000-000000000011', 'BrokenMat', 'BrokenMat', 1, 1, 1, 0.1, '00000000-0000-0000-0000-0000000000fa', 'PRIMARY')
+      VALUES (${badMatId}, ${CAT_LEAF}, '00000000-0000-0000-0000-000000000011', 'BrokenMat', 'BrokenMat', 1, 1, 1, 0.1, ${badFormulaId}, 'PRIMARY')
       ON CONFLICT (material_id) DO NOTHING`;
     const calc = await req('POST', '/calculate', { token: tokens.accessToken, body: { category_id: CAT_LEAF, selected_formula_id: FORMULA_AREA, selected_config_id: null, budget_type: 'MEDIUM', field_values: { [FIELD_L]: 4, [FIELD_W]: 5 } } });
     assert.equal(calc.status, 200, calc.text);

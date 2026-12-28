@@ -306,7 +306,7 @@ export async function saveLeafResult(dto, userId) {
   return sql.begin(async (tx) => {
 
     const [est] = await tx`
-      SELECT e.estimation_id
+      SELECT e.estimation_id, e.budget_type
       FROM   estimation e
       JOIN   projects p ON p.project_id = e.project_id
       WHERE  e.project_id = ${dto.project_id}
@@ -314,6 +314,25 @@ export async function saveLeafResult(dto, userId) {
     `;
     if (!est) throw new NotFoundError('Estimation not found', 'التقدير غير موجود');
     const estimationId = est.estimation_id;
+
+    // Re-run the authoritative calculation from stored budget settings and
+    // validated dimensions. Ignore every client-provided result, line, price,
+    // quantity, and subtotal when persisting the leaf.
+    const calculated = await engine.calculate({
+      category_id: dto.category_id,
+      selected_formula_id: dto.selected_formula_id,
+      selected_config_id: dto.selected_config_id,
+      budget_type: est.budget_type,
+      field_values: dto.field_values,
+    });
+    const requestedServiceIds = new Set((dto.service_lines ?? []).map((line) => line.service_id));
+    const materialLines = calculated.material_lines;
+    const serviceLines = calculated.service_lines.filter((line) =>
+      requestedServiceIds.has(line.service_id),
+    );
+    const results = Object.fromEntries(
+      calculated.intermediate_results.map((result) => [result.output_key, result.value]),
+    );
 
     let projectDetailsId;
 
@@ -324,9 +343,9 @@ export async function saveLeafResult(dto, userId) {
         SET
           selected_formula_id      = ${dto.selected_formula_id},
           selected_config_id       = ${dto.selected_config_id},
-          formula_version_snapshot = ${dto.formula_version_snapshot},
+          formula_version_snapshot = ${calculated.formula_version_snapshot},
           values                   = ${dto.field_values},
-          results                  = ${dto.results},
+          results                  = ${results},
           updated_at               = NOW()
         WHERE id            = ${dto.project_details_id}
           AND estimation_id = ${estimationId}
@@ -364,19 +383,19 @@ export async function saveLeafResult(dto, userId) {
           (SELECT user_id FROM projects WHERE project_id = ${dto.project_id}),
           ${dto.selected_formula_id},
           ${dto.selected_config_id},
-          ${dto.formula_version_snapshot},
+          ${calculated.formula_version_snapshot},
           ${dto.field_values},
-          ${dto.results}
+          ${results}
         )
         RETURNING id
       `;
       projectDetailsId = inserted.id;
     }
 
-    if (dto.material_lines.length > 0) {
+    if (materialLines.length > 0) {
       await tx`
         INSERT INTO estimation_detail_material ${tx(
-        dto.material_lines.map(m => ({
+        materialLines.map(m => ({
           estimation_id: estimationId,
           project_details_id: projectDetailsId,
           material_id: m.material_id,
@@ -394,10 +413,10 @@ export async function saveLeafResult(dto, userId) {
     // ── Service lines ──────────────────────────────────────────────────
     // Old service rows are deleted unconditionally on the recalculation
     // path above, so insert new lines here only when present.
-    if (dto.service_lines && dto.service_lines.length > 0) {
+    if (serviceLines.length > 0) {
       await tx`
         INSERT INTO estimation_detail_service ${tx(
-          dto.service_lines.map(sv => ({
+          serviceLines.map(sv => ({
             estimation_id:        estimationId,
             project_details_id:   projectDetailsId,
             service_id:           sv.service_id,
