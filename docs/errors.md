@@ -121,3 +121,39 @@ in-browser offline step is NOT RUN (see `docs/test-matrix.md`).
 ```
 
 Repeated by Metro workers; harmless, recorded here for completeness.
+
+## 11. Verify-OTP copy defect (web)
+
+Visiting `/verify-otp` logged-out renders:
+
+```
+Enter the reset token sent to undefined.
+```
+
+The email interpolation shows literal `undefined` when no email is in navigation
+state. Recorded; not fixed this session.
+
+## 12. Calculation-details by project_details_id (web) — FAIL
+
+Opening `/calculation-details/<project_details_id>` for a saved Matrix Project
+leaf renders:
+
+```
+Apex Calculation Not Found This calculation may have been removed or ...
+```
+
+The same leaf is visible in Estimation History and All Calculations. The details
+route apparently does not resolve `project_details_id` the way history links do.
+Recorded as FAIL in `docs/test-matrix.md`; not fixed this session.
+
+## 13. Auth deep-link navigation warning (web)
+
+Directly opening `/register` while already authenticated logged:
+
+```
+Attempted to navigate before mounting the Root Layout component...
+```
+
+Auth routes (`/forgot-password`, `/verify-otp`, `/reset-password`) redirect to
+the dashboard while authenticated (expected guard behaviour); logged-out visits
+render normally.
