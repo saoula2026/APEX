@@ -268,19 +268,16 @@ GET MY USAGE WITH LIMITS
   const sub = subResult[0];
   const subId = sub.subscription_id;
   const features = sub.features_snapshot ?? {};
-  console.log(features);
 
   // 1. Define usageMap FIRST before calling it
   const usageMap = {
     projects_limit: async (userId, subscriptionId) => {
-      console.log(userId, subscriptionId);
       const result = await sql`
         SELECT COUNT(*) AS count
         FROM projects
         WHERE user_id = ${userId}
           AND subscription_id = ${subscriptionId}
       `;
-      console.log(result)
       return parseInt(result[0].count);
     },
 
@@ -312,7 +309,6 @@ GET MY USAGE WITH LIMITS
     usageMap.ai_usage_limit(userId, subId),
     usageMap.leaf_calculations_limit(userId, subId)
   ]);
-  console.log(projectsCount, aiCount, leafCalculationsCount);
   const entry = (featureKey, rawCount) => {
     const limitRaw = features[featureKey];
     const unlimited = limitRaw === 'unlimited';
@@ -476,10 +472,21 @@ export const isSamePlan = (planId1, planId2) => {
 // Only embeds userId + newPlanId — subscriptionId no longer needed
 // because confirmSwitchPlan delegates to createSubscription.
 // ──────────────────────────────────────────────────────────────
+const getSwitchSecret = () => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new AuthError(
+      'Server misconfiguration: JWT_SECRET is not set',
+      'خطأ في إعداد الخادم: JWT_SECRET غير محدد',
+    );
+  }
+  return secret;
+};
+
 export const generateSwitchToken = (userId, newPlanId) => {
   return jwt.sign(
     { userId, newPlanId },
-    process.env.JWT_SECRET || 'your-secret-key',
+    getSwitchSecret(),
     { expiresIn: '15m' },
   );
 };
@@ -488,8 +495,9 @@ export const generateSwitchToken = (userId, newPlanId) => {
 // Validate Switch Token
 // ──────────────────────────────────────────────────────────────
 export const validateSwitchToken = (token) => {
+  const secret = getSwitchSecret();
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');
+    const decoded = jwt.verify(token, secret);
     return {
       userId: decoded.userId,
       newPlanId: decoded.newPlanId,

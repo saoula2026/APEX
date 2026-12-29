@@ -6,6 +6,20 @@ import crypto      from 'crypto';
 import { ConflictError, AuthError, NotFoundError } from '../../utils/AppError.js';
 
 /*
+ * Refresh-token hashing: bcrypt truncates its input at 72 bytes, and a JWT's
+ * first 72 bytes (header + userId) are identical for every token of the same
+ * user — so raw-token bcrypt hashes made all of a user's refresh tokens
+ * interchangeable and rotation never revoked old ones. Pre-hash with SHA-256
+ * (64 hex chars, under the 72-byte limit) so the full token is distinguished.
+ * NOTE: stored hashes from before this change will no longer match — affected
+ * users must log in again once.
+ */
+const refreshTokenDigest = (token) =>
+  crypto.createHash('sha256').update(String(token)).digest('hex');
+const hashRefreshToken = (token) => bcrypt.hash(refreshTokenDigest(token), 10);
+const compareRefreshToken = (token, hash) => bcrypt.compare(refreshTokenDigest(token), hash);
+
+/*
 Helper: fetch the active subscription snapshot for a userId.
 Attached to login/register response so the frontend can gate UI
 immediately without an extra request.
@@ -72,7 +86,7 @@ export const register = async ({ name, email, password }) => {
     { expiresIn: '7d' }
   );
 
-  const hashedToken    = await bcrypt.hash(refreshToken, 10);
+  const hashedToken    = await hashRefreshToken(refreshToken);
   const refreshTokenId = crypto.randomUUID();
 
   await sql`
@@ -134,7 +148,7 @@ export const login = async ({ email, password }) => {
     { expiresIn: '7d' }
   );
 
-  const hashedToken = await bcrypt.hash(refreshToken, 10);
+  const hashedToken = await hashRefreshToken(refreshToken);
   await sql`
     INSERT INTO refresh_tokens (id, user_id, token, expires_at)
     VALUES (
@@ -177,7 +191,7 @@ export const refresh = async (refreshToken) => {
 
     let validToken = null;
     for (const t of tokens) {
-      const isMatch = await bcrypt.compare(refreshToken, t.token);
+      const isMatch = await compareRefreshToken(refreshToken, t.token);
       if (isMatch) { validToken = t; break; }
     }
 
@@ -210,7 +224,7 @@ export const logout = async (refreshToken) => {
 
   let tokenId = null;
   for (const t of tokens) {
-    const isMatch = await bcrypt.compare(refreshToken, t.token);
+    const isMatch = await compareRefreshToken(refreshToken, t.token);
     if (isMatch) { tokenId = t.id; break; }
   }
 
@@ -258,6 +272,9 @@ VERIFY RESET TOKEN
 ========================
 */
 export const verifyResetToken = async ({ token }) => {
+  if (!token || typeof token !== 'string') {
+    throw new AuthError('Reset token is required', 'رمز إعادة التعيين مطلوب');
+  }
   const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
 
   const rows = await sql`

@@ -1,6 +1,7 @@
 import sql from '../../config/database.js';
 import { CalculationEngine } from '../../engine/engine.js';
 import { PostgresEngineRepository } from '../../engine/repository.js';
+import { NotFoundError } from '../../utils/AppError.js';
 
 const repo = new PostgresEngineRepository();
 const engine = new CalculationEngine(repo);
@@ -189,11 +190,13 @@ export async function getCategoryWithFormulas(category_id) {
 
 // ─── Estimation ───────────────────────────────────────────────────────────────
 
-export async function getEstimationByProject(project_id) {
+export async function getEstimationByProject(project_id, userId) {
   const [estimation] = await sql`
-    SELECT estimation_id, project_id, budget_type, total_budget, created_at
-    FROM   estimation
-    WHERE  project_id = ${project_id}
+    SELECT e.estimation_id, e.project_id, e.budget_type, e.total_budget, e.created_at
+    FROM   estimation e
+    JOIN   projects p ON p.project_id = e.project_id
+    WHERE  e.project_id = ${project_id}
+      AND  p.user_id    = ${userId}
   `;
   if (!estimation) return null;
 
@@ -299,16 +302,37 @@ export async function getEstimationByProject(project_id) {
 
 // ─── Save leaf result ─────────────────────────────────────────────────────────
 
-export async function saveLeafResult(dto) {
+export async function saveLeafResult(dto, userId) {
   return sql.begin(async (tx) => {
 
     const [est] = await tx`
-      SELECT estimation_id
-      FROM   estimation
-      WHERE  project_id = ${dto.project_id}
+      SELECT e.estimation_id, e.budget_type
+      FROM   estimation e
+      JOIN   projects p ON p.project_id = e.project_id
+      WHERE  e.project_id = ${dto.project_id}
+        AND  p.user_id    = ${userId}
     `;
-    if (!est) throw new Error(`No estimation found for project ${dto.project_id}`);
+    if (!est) throw new NotFoundError('Estimation not found', 'التقدير غير موجود');
     const estimationId = est.estimation_id;
+
+    // Re-run the authoritative calculation from stored budget settings and
+    // validated dimensions. Ignore every client-provided result, line, price,
+    // quantity, and subtotal when persisting the leaf.
+    const calculated = await engine.calculate({
+      category_id: dto.category_id,
+      selected_formula_id: dto.selected_formula_id,
+      selected_config_id: dto.selected_config_id,
+      budget_type: est.budget_type,
+      field_values: dto.field_values,
+    });
+    const requestedServiceIds = new Set((dto.service_lines ?? []).map((line) => line.service_id));
+    const materialLines = calculated.material_lines;
+    const serviceLines = calculated.service_lines.filter((line) =>
+      requestedServiceIds.has(line.service_id),
+    );
+    const results = Object.fromEntries(
+      calculated.intermediate_results.map((result) => [result.output_key, result.value]),
+    );
 
     let projectDetailsId;
 
@@ -319,19 +343,24 @@ export async function saveLeafResult(dto) {
         SET
           selected_formula_id      = ${dto.selected_formula_id},
           selected_config_id       = ${dto.selected_config_id},
-          formula_version_snapshot = ${dto.formula_version_snapshot},
+          formula_version_snapshot = ${calculated.formula_version_snapshot},
           values                   = ${dto.field_values},
-          results                  = ${dto.results},
+          results                  = ${results},
           updated_at               = NOW()
         WHERE id            = ${dto.project_details_id}
           AND estimation_id = ${estimationId}
         RETURNING id
       `;
-      if (!updated) throw new Error(`ProjectDetails ${dto.project_details_id} not found`);
+      if (!updated) throw new NotFoundError(`ProjectDetails ${dto.project_details_id} not found`, 'تفاصيل المشروع غير موجودة');
       projectDetailsId = updated.id;
 
       await tx`
         DELETE FROM estimation_detail_material
+        WHERE project_details_id = ${projectDetailsId}
+      `;
+
+      await tx`
+        DELETE FROM estimation_detail_service
         WHERE project_details_id = ${projectDetailsId}
       `;
     } else {
@@ -354,19 +383,19 @@ export async function saveLeafResult(dto) {
           (SELECT user_id FROM projects WHERE project_id = ${dto.project_id}),
           ${dto.selected_formula_id},
           ${dto.selected_config_id},
-          ${dto.formula_version_snapshot},
+          ${calculated.formula_version_snapshot},
           ${dto.field_values},
-          ${dto.results}
+          ${results}
         )
         RETURNING id
       `;
       projectDetailsId = inserted.id;
     }
 
-    if (dto.material_lines.length > 0) {
+    if (materialLines.length > 0) {
       await tx`
         INSERT INTO estimation_detail_material ${tx(
-        dto.material_lines.map(m => ({
+        materialLines.map(m => ({
           estimation_id: estimationId,
           project_details_id: projectDetailsId,
           material_id: m.material_id,
@@ -382,16 +411,12 @@ export async function saveLeafResult(dto) {
     }
 
     // ── Service lines ──────────────────────────────────────────────────
-    if (dto.service_lines && dto.service_lines.length > 0) {
-      // Remove old service lines for this leaf on recalculation
-      await tx`
-        DELETE FROM estimation_detail_service
-        WHERE project_details_id = ${projectDetailsId}
-      `;
-
+    // Old service rows are deleted unconditionally on the recalculation
+    // path above, so insert new lines here only when present.
+    if (serviceLines.length > 0) {
       await tx`
         INSERT INTO estimation_detail_service ${tx(
-          dto.service_lines.map(sv => ({
+          serviceLines.map(sv => ({
             estimation_id:        estimationId,
             project_details_id:   projectDetailsId,
             service_id:           sv.service_id,
@@ -436,14 +461,17 @@ export async function saveLeafResult(dto) {
 
 // ─── Remove a leaf ────────────────────────────────────────────────────────────
 
-export async function removeLeaf(project_details_id) {
+export async function removeLeaf(project_details_id, userId) {
   return sql.begin(async (tx) => {
     const [pd] = await tx`
-      SELECT id, estimation_id
-      FROM   project_details
-      WHERE  id = ${project_details_id}
+      SELECT pd.id, pd.estimation_id
+      FROM   project_details pd
+      JOIN   estimation e ON e.estimation_id = pd.estimation_id
+      JOIN   projects p   ON p.project_id    = e.project_id
+      WHERE  pd.id        = ${project_details_id}
+        AND  p.user_id    = ${userId}
     `;
-    if (!pd) throw new Error(`ProjectDetails ${project_details_id} not found`);
+    if (!pd) throw new NotFoundError(`ProjectDetails ${project_details_id} not found`, 'تفاصيل المشروع غير موجودة');
 
     await tx`
       DELETE FROM estimation_detail_service
@@ -487,30 +515,3 @@ export async function removeLeaf(project_details_id) {
   });
 }
 
-// ─── Export helpers ───────────────────────────────────────────────────────────
-
-export async function getExportData(project_id, user_id) {
-  const project = await getProjectById(project_id, user_id);
-
-  const [estimation] = await sql`
-    SELECT * FROM estimation
-    WHERE project_id = ${project_id}
-    ORDER BY created_at DESC
-    LIMIT 1
-  `;
-
-  let details = [];
-  if (estimation) {
-    details = await sql`
-      SELECT
-        pd.*,
-        c.name_en AS category_name_en,
-        c.name_ar AS category_name_ar
-      FROM project_details pd
-      LEFT JOIN categories c ON c.category_id = pd.category_id
-      WHERE pd.estimation_id = ${estimation.estimation_id}
-    `;
-  }
-
-  return { project, estimation, details };
-}

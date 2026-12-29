@@ -81,11 +81,11 @@ export const sendConfirmationEmail = async (recipientEmail, confirmationToken) =
 
   try {
     if (!process.env.EMAIL_USER) {
-      console.log(`[MOCK EMAIL to ${recipientEmail}] Confirm Link: ${confirmationLink}`);
+      console.log('[sendConfirmationEmail] Mock mode — confirmation email skipped (no EMAIL_USER configured)');
       return; // Skip real email logic in dev without env vars
     }
     await transporter.sendMail(mailOptions);
-    console.log(`[sendConfirmationEmail] Email sent to ${recipientEmail}`);
+    console.log('[sendConfirmationEmail] Email sent');
   } catch (err) {
     console.error('[sendConfirmationEmail] Error:', err.message);
     throw new Error(`Failed to send confirmation email: ${err.message}`);
@@ -105,7 +105,7 @@ export const sendEmail = async (recipientEmail, subject, htmlContent) => {
 
   try {
     await transporter.sendMail(mailOptions);
-    console.log(`[sendEmail] Email sent to ${recipientEmail}`);
+    console.log('[sendEmail] Email sent');
   } catch (err) {
     console.error('[sendEmail] Error:', err.message);
     throw new Error(`Failed to send email: ${err.message}`);
