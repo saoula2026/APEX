@@ -29,8 +29,6 @@ dist-ssr
 !.env.example
 !**/.env.example
 
-# Nested mobile app repository (own git history; see README)
-APP/
 
 # Local working documents kept on disk, not in git (entry point: /README.md)
 docs/*.md
@@ -46,3 +44,6 @@ skill-observations/
 backend_pfe/scratch/
 backend_pfe/test_zod.js
 frontend_pfe/UI/
+
+# Expo cache (nested app now in-repo)
+APP/.expo/

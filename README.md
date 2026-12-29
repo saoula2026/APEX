@@ -183,16 +183,16 @@ erDiagram
 ```
 backend_pfe/     Express API: auth, subscriptions, calculation engine, export, AI, blog/admin
 frontend_pfe/    Web client (the live trial runs this against the deployed API)
-APP/             Expo mobile app — a separate nested git repository (see below)
+APP/             Expo mobile app (in-repo monorepo folder; see below)
 docs/assets/     README screenshots
 run-local.sh     One-command local stack: throwaway PostgreSQL + seed + backend + web + Expo web
 RUN.md           Local run notes (kept on disk, not tracked)
 ```
 
-> **About `APP/`:** the mobile app is its own git repository nested inside this
-> folder; the outer repo does not track it (it is git-ignored here). Options:
-> keep two repos (current), convert `APP/` to a git submodule, or merge histories
-> into one monorepo. Until that decision is made, clone and branch `APP/` separately.
+> **About `APP/`:** the mobile app now lives in this repository under `APP/`
+> (monorepo layout: `backend_pfe/`, `frontend_pfe/`, `APP/`). It previously ran
+> as a nested repository; its standalone history is preserved by its former
+> maintainers' repo. Clone this repo and work in all three folders together.
 
 ## Quick start (local, no remote services)
 
